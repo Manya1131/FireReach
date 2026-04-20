@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FireReach — Autonomous B2B Outreach Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b132b;
+    --bg2: #111c3a;
+    --bg3: #172040;
+    --teal: #5bc0be;
+    --gold: #fca311;
+    --purple: #8b5cf6;
+    --red: #ef4444;
+    --green: #22c55e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #1e3a5f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Roboto', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── Header ── */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { font-size: 28px; }
+  .logo-text { font-size: 22px; font-weight: 700; color: var(--teal); letter-spacing: 1px; }
+  .logo-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 8px 20px; border-radius: 6px; cursor: pointer;
+    font-size: 14px; font-weight: 500; border: 1px solid transparent;
+    transition: all .2s; color: var(--muted);
+  }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { background: var(--teal); color: #0b132b; border-color: var(--teal); }
+
+  /* ── Layout ── */
+  .page { display: none; padding: 28px 32px; max-width: 1200px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ── Pipeline Bar ── */
+  .pipeline {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+  }
+  .pipeline-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 120px;
+  }
+  .step-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+    transition: all .3s;
+  }
+  .step-dot.pending { background: var(--bg3); border: 2px solid var(--border); color: var(--muted); }
+  .step-dot.active { background: var(--gold); border: 2px solid var(--gold); color: #0b132b; animation: pulse 1.5s infinite; }
+  .step-dot.done { background: var(--green); border: 2px solid var(--green); color: #0b132b; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(252,163,17,.4)} 50%{box-shadow:0 0 0 8px rgba(252,163,17,0)} }
+  .step-label { font-size: 12px; color: var(--muted); }
+  .step-label.active { color: var(--gold); font-weight: 500; }
+  .step-label.done { color: var(--green); }
+  .step-arrow { color: var(--border); font-size: 18px; margin: 0 8px; }
+
+  /* ── ICP Form ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--teal); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+  textarea {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'Roboto', sans-serif;
+    font-size: 15px; padding: 14px; resize: vertical; min-height: 80px;
+    outline: none; transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--teal); }
+  .btn {
+    padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 600;
+    cursor: pointer; border: none; transition: all .2s; display: inline-flex;
+    align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--teal); color: #0b132b; }
+  .btn-primary:hover { background: #4aa8a6; }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-gold { background: var(--gold); color: #0b132b; }
+  .btn-gold:hover { background: #e8930f; }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-purple:hover { background: #7c3aed; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm { padding: 7px 16px; font-size: 13px; }
+  .btn-delete { background: rgba(239,68,68,.12); color: var(--red); border: 1px solid rgba(239,68,68,.2); }
+  .btn-delete:hover { background: rgba(239,68,68,.18); }
+
+  /* ── Memory Banner ── */
+  #memory-banner {
+    display: none;
+    background: linear-gradient(135deg, #2d1b69, #1e1040);
+    border: 1px solid var(--purple);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .memory-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .memory-icon { font-size: 20px; }
+  .memory-title { font-size: 15px; font-weight: 600; color: var(--purple); }
+  .memory-similarity { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .memory-companies { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .memory-company-chip {
+    background: rgba(139,92,246,.15); border: 1px solid var(--purple);
+    border-radius: 20px; padding: 4px 12px; font-size: 13px; color: var(--purple);
+  }
+  .memory-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ── Log Terminal ── */
+  #log-terminal {
+    background: #060d1f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
+    max-height: 220px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .log-line { margin: 3px 0; display: flex; gap: 8px; align-items: flex-start; }
+  .log-tag {
+    padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 600;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .tag-start { background: var(--teal); color: #0b132b; }
+  .tag-tool { background: var(--gold); color: #0b132b; }
+  .tag-done { background: var(--green); color: #0b132b; }
+  .tag-research { background: var(--purple); color: #fff; }
+  .tag-error { background: var(--red); color: #fff; }
+  .tag-info { background: var(--border); color: var(--muted); }
+  .log-msg { color: var(--text); flex: 1; line-height: 1.5; }
+
+  /* ── Company Cards ── */
+  #company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 16px; margin-bottom: 24px; }
+  .company-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px; transition: border-color .2s;
+  }
+  .company-card:hover { border-color: var(--teal); }
+  .company-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .company-domain { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .company-reason { font-size: 13px; color: var(--text); margin-bottom: 14px; line-height: 1.5; }
+  .company-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500;
+  }
+  .badge-teal { background: rgba(91,192,190,.15); color: var(--teal); border: 1px solid rgba(91,192,190,.3); }
+  .badge-gold { background: rgba(252,163,17,.15); color: var(--gold); border: 1px solid rgba(252,163,17,.3); }
+  .badge-green { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+  .badge-purple { background: rgba(139,92,246,.15); color: var(--purple); border: 1px solid rgba(139,92,246,.3); }
+  .badge-red { background: rgba(239,68,68,.15); color: var(--red); border: 1px solid rgba(239,68,68,.3); }
+
+  /* ── Approval Panel ── */
+  #approval-container { margin-bottom: 24px; }
+  .approval-panel {
+    background: var(--bg2);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .approval-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .approval-title { font-size: 18px; font-weight: 700; color: var(--gold); }
+  .approval-counter { font-size: 13px; color: var(--muted); }
+  .approval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+  @media(max-width:768px){ .approval-grid{grid-template-columns:1fr;} }
+
+  .brief-box {
+    background: var(--bg3); border-radius: 10px; padding: 16px;
+    font-size: 14px; line-height: 1.7; color: var(--text);
+    max-height: 200px; overflow-y: auto;
+  }
+  .signals-box { background: var(--bg3); border-radius: 10px; padding: 16px; }
+  .signal-item { margin-bottom: 10px; }
+  .signal-type { font-size: 11px; font-weight: 600; color: var(--teal); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+  .signal-text { font-size: 13px; color: var(--text); line-height: 1.4; }
+
+  .email-preview-box {
+    background: var(--bg3); border-radius: 10px; padding: 16px;
+    margin-bottom: 16px;
+  }
+  .email-subject { font-size: 14px; font-weight: 600; color: var(--gold); margin-bottom: 12px; }
+  .email-body { font-size: 13px; color: var(--text); line-height: 1.7; white-space: pre-wrap; max-height: 200px; overflow-y: auto; }
+
+  .recipients-list { margin-bottom: 16px; }
+  .recipient-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; background: var(--bg3); border-radius: 8px;
+    margin-bottom: 6px;
+  }
+  .recipient-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--teal); color: #0b132b;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .recipient-info { flex: 1; }
+  .recipient-name { font-size: 14px; font-weight: 500; }
+  .recipient-role { font-size: 12px; color: var(--muted); }
+  .recipient-email { font-size: 12px; color: var(--teal); }
+  .recipient-conf { font-size: 12px; color: var(--green); font-weight: 600; }
+
+  .approval-actions { display: flex; gap: 12px; align-items: center; }
+  .send-status { font-size: 13px; color: var(--green); display: none; }
+
+  /* ── Stats Summary ── */
+  #stats-summary { display: none; margin-bottom: 24px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+  @media(max-width:600px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
+  .stat-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px; text-align: center;
+  }
+  .stat-num { font-size: 32px; font-weight: 700; color: var(--teal); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px; margin-top: 4px;
+  }
+
+  /* ── History ── */
+  .history-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 1px; }
+  .history-tab {
+    padding: 9px 20px; font-size: 14px; font-weight: 500;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: all .2s;
+  }
+  .history-tab:hover { color: var(--text); }
+  .history-tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+  .history-pane { display: none; }
+  .history-pane.active { display: block; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 14px; font-size: 14px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  .hist-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; margin-bottom: 12px;
+  }
+  .hist-icp { font-size: 14px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
+  .hist-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 3px 10px; border-radius: 12px; font-size: 12px; background: var(--bg3); color: var(--muted); border: 1px solid var(--border); }
+
+  .action-badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .badge-new-search { background: rgba(252,163,17,.15); color: var(--gold); }
+  .badge-memory-match { background: rgba(139,92,246,.15); color: var(--purple); }
+  .badge-resend { background: rgba(34,197,94,.15); color: var(--green); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; }
+
+  /* ── Spinner ── */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(11,19,43,.3); border-top-color: #0b132b; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">🔥</span>
+    <div>
+      <div class="logo-text">FireReach</div>
+      <div class="logo-sub">Autonomous B2B Outreach Engine</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('campaign')">🎯 Campaign</div>
+    <div class="nav-tab" onclick="showPage('history')">📊 History</div>
+  </div>
+</header>
+
+<!-- ═══ CAMPAIGN PAGE ═══ -->
+<div id="page-campaign" class="page active">
+
+  <!-- Pipeline Bar -->
+  <div class="pipeline" id="pipeline">
+    <div class="pipeline-step">
+      <div class="step-dot pending" id="step-1">1</div>
+      <span class="step-label" id="step-1-label">ICP Matcher</span>
+    </div>
+    <span class="step-arrow">→</span>
+    <div class="pipeline-step">
+      <div class="step-dot pending" id="step-2">2</div>
+      <span class="step-label" id="step-2-label">Email Finder</span>
+    </div>
+    <span class="step-arrow">→</span>
+    <div class="pipeline-step">
+      <div class="step-dot pending" id="step-3">3</div>
+      <span class="step-label" id="step-3-label">Signals</span>
+    </div>
+    <span class="step-arrow">→</span>
+    <div class="pipeline-step">
+      <div class="step-dot pending" id="step-4">4</div>
+      <span class="step-label" id="step-4-label">Research</span>
+    </div>
+    <span class="step-arrow">→</span>
+    <div class="pipeline-step">
+      <div class="step-dot pending" id="step-5">5</div>
+      <span class="step-label" id="step-5-label">Send</span>
+    </div>
+  </div>
+
+  <!-- ICP Form -->
+  <div class="card">
+    <div class="card-title">🎯 Define Your Ideal Customer Profile</div>
+    <textarea id="icp-input" placeholder="Example: We sell high-end cybersecurity training to Series B startups that recently raised funding and are scaling their engineering teams..." rows="3"></textarea>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;">
+      <button class="btn btn-primary" id="run-btn" onclick="startCampaign()">
+        🚀 Find Companies &amp; Research
+      </button>
+      <span id="run-status" style="font-size:13px;color:var(--muted);"></span>
+    </div>
+  </div>
+
+  <!-- Memory Banner -->
+  <div id="memory-banner">
+    <div class="memory-header">
+      <span class="memory-icon">🧠</span>
+      <span class="memory-title">Memory Match Found!</span>
+      <span class="memory-similarity" id="memory-similarity"></span>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">We've researched a similar ICP before. Previous companies found:</p>
+    <div class="memory-companies" id="memory-companies"></div>
+    <div class="memory-actions">
+      <button class="btn btn-purple btn-sm" onclick="resendCampaign()">⚡ Resend to Same People</button>
+      <button class="btn btn-gold btn-sm" onclick="newSearch()">🔍 New Search</button>
+      <button class="btn btn-ghost btn-sm" onclick="dismissMemory()">✕ Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Log Terminal -->
+  <div id="log-terminal"></div>
+
+  <!-- Company Cards -->
+  <div id="company-grid-section" style="display:none;">
+    <div class="section-label">🏢 Discovered Companies</div>
+    <div id="company-grid"></div>
+  </div>
+
+  <!-- Approval Panels -->
+  <div id="approval-container"></div>
+
+  <!-- Stats Summary -->
+  <div id="stats-summary">
+    <div class="section-label">📈 Campaign Results</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="stat-companies">0</div><div class="stat-label">Companies Found</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-emails">0</div><div class="stat-label">Emails Found</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-sent">0</div><div class="stat-label">Emails Sent</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-approved">0</div><div class="stat-label">Approved</div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ HISTORY PAGE ═══ -->
+<div id="page-history" class="page">
+  <div class="history-tabs">
+    <div class="history-tab active" onclick="showHistoryTab('emails')">📧 Sent Emails</div>
+    <div class="history-tab" onclick="showHistoryTab('campaigns')">🗂 Campaigns</div>
+    <div class="history-tab" onclick="showHistoryTab('searches')">🔍 ICP Searches</div>
+  </div>
+
+  <!-- Sent Emails -->
+  <div id="hist-emails" class="history-pane active">
+    <div id="emails-content">
+      <div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No emails sent yet</div></div>
+    </div>
+  </div>
+
+  <!-- Campaigns -->
+  <div id="hist-campaigns" class="history-pane">
+    <div id="campaigns-content">
+      <div class="empty-state"><div class="empty-icon">📂</div><div class="empty-text">No campaigns yet</div></div>
+    </div>
+  </div>
+
+  <!-- ICP Searches -->
+  <div id="hist-searches" class="history-pane">
+    <div id="searches-content">
+      <div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">No searches yet</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+let currentICP = '';
+let currentCampaignId = '';
+let memoryData = null;
+let approvalQueue = [];
+let stats = { companies: 0, emails: 0, sent: 0, approved: 0 };
+let pendingApprovals = [];
+
+// ─── Navigation ─────────────────────────────────────────────────────────────
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.target.classList.add('active');
+  if (page === 'history') loadHistory();
+}
+
+function showHistoryTab(tab) {
+  document.querySelectorAll('.history-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.history-pane').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('hist-' + tab).classList.add('active');
+}
+
+// ─── Pipeline Steps ─────────────────────────────────────────────────────────
+function setStep(num, state) {
+  const dot = document.getElementById('step-' + num);
+  const lbl = document.getElementById('step-' + num + '-label');
+  if (!dot) return;
+  dot.className = 'step-dot ' + state;
+  lbl.className = 'step-label ' + state;
+}
+
+function resetPipeline() {
+  for (let i = 1; i <= 5; i++) setStep(i, 'pending');
+}
+
+// ─── Log Terminal ────────────────────────────────────────────────────────────
+function log(tag, tagClass, msg) {
+  const terminal = document.getElementById('log-terminal');
+  terminal.style.display = 'block';
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-tag ${tagClass}">${tag}</span><span class="log-msg">${msg}</span>`;
+  terminal.appendChild(line);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function clearLog() {
+  const t = document.getElementById('log-terminal');
+  t.innerHTML = '';
+  t.style.display = 'none';
+}
+
+// ─── Memory Check ────────────────────────────────────────────────────────────
+async function checkMemory(icp) {
+  try {
+    const res = await fetch('/api/check-memory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ icp })
+    });
+    const data = await res.json();
+    if (data.found && data.match) {
+      memoryData = data.match;
+      showMemoryBanner(data.match);
+      return true;
+    }
+  } catch (e) { console.error(e); }
+  return false;
+}
+
+function showMemoryBanner(match) {
+  const banner = document.getElementById('memory-banner');
+  document.getElementById('memory-similarity').textContent = match.similarity + '% match';
+  const companies = document.getElementById('memory-companies');
+  companies.innerHTML = '';
+  (match.companies || []).forEach(c => {
+    const chip = document.createElement('div');
+    chip.className = 'memory-company-chip';
+    chip.textContent = c.name || c;
+    companies.appendChild(chip);
+  });
+  banner.style.display = 'block';
+}
+
+function dismissMemory() {
+  document.getElementById('memory-banner').style.display = 'none';
+  memoryData = null;
+}
+
+async function resendCampaign() {
+  if (!memoryData) return;
+  dismissMemory();
+  setStatus('Resending to previous recipients...');
+  try {
+    const res = await fetch('/api/resend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ campaign_id: memoryData.campaign_id, icp: currentICP })
+    });
+    const data = await res.json();
+    log('RESEND', 'tag-done', `Resent to ${data.results ? data.results.length : 0} companies`);
+    setStatus('Resend complete ✓');
+  } catch (e) {
+    log('ERROR', 'tag-error', e.message);
+    setStatus('Resend failed');
+  }
+}
+
+function newSearch() {
+  dismissMemory();
+  runAgent();
+}
+
+// ─── Start Campaign ──────────────────────────────────────────────────────────
+async function startCampaign() {
+  const icp = document.getElementById('icp-input').value.trim();
+  if (!icp) { alert('Please enter your ICP first.'); return; }
+  currentICP = icp;
+
+  // Reset UI
+  clearLog();
+  document.getElementById('company-grid').innerHTML = '';
+  document.getElementById('company-grid-section').style.display = 'none';
+  document.getElementById('approval-container').innerHTML = '';
+  document.getElementById('stats-summary').style.display = 'none';
+  approvalQueue = [];
+  pendingApprovals = [];
+  stats = { companies: 0, emails: 0, sent: 0, approved: 0 };
+  resetPipeline();
+
+  // Check memory first
+  const hasMemory = await checkMemory(icp);
+  if (hasMemory) {
+    // Show banner and wait for user choice
+    return;
+  }
+  runAgent();
+}
+
+function setStatus(msg) {
+  document.getElementById('run-status').textContent = msg;
+}
+
+// ─── Run Agent ───────────────────────────────────────────────────────────────
+async function runAgent() {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Running...';
+
+  setStep(1, 'active');
+  log('START', 'tag-start', `FireReach agent starting for ICP: "${currentICP}"`);
+
+  try {
+    const response = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ icp: currentICP })
+    });
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try {
+            const data = JSON.parse(line.slice(6));
+            handleSSEEvent(data);
+          } catch (e) { console.error('SSE parse error', e); }
+        }
+      }
+    }
+  } catch (e) {
+    log('ERROR', 'tag-error', 'Connection error: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '🚀 Find Companies &amp; Research';
+}
+
+// ─── SSE Event Handler ───────────────────────────────────────────────────────
+function handleSSEEvent(data) {
+  switch (data.type) {
+    case 'start':
+      log('AGENT', 'tag-start', data.message || 'Starting...');
+      setStep(1, 'active');
+      break;
+
+    case 'tool_start':
+      const toolMap = {
+        'tool_icp_company_finder': [1, 'ICP Matcher'],
+        'tool_email_finder': [2, 'Email Finder'],
+        'tool_signal_harvester': [3, 'Signals'],
+        'tool_research_analyst': [4, 'Research'],
+      };
+      const toolInfo = toolMap[data.tool];
+      if (toolInfo) {
+        for (let i = 1; i < toolInfo[0]; i++) setStep(i, 'done');
+        setStep(toolInfo[0], 'active');
+      }
+      const company = data.args ? (data.args.company_name || data.args.icp || '') : '';
+      log('TOOL', 'tag-tool', `▶ ${data.tool}${company ? ' → ' + company : ''}`);
+      break;
+
+    case 'tool_done':
+      log('DONE', 'tag-done', `✓ ${data.tool} — ${data.summary || ''}`);
+      break;
+
+    case 'research_complete':
+      log('AI', 'tag-research', `📋 Research complete for ${data.company} (${data.email_count || 0} emails found)`);
+      stats.companies++;
+      updateStats();
+      break;
+
+    case 'awaiting_approval': {
+      // Add to pending approvals
+      pendingApprovals.push(data);
+      // Add company card
+      addCompanyCard(data);
+      // Show company grid
+      document.getElementById('company-grid-section').style.display = 'block';
+      // Queue approval panel
+      enqueueApproval(data);
+      setStep(5, 'active');
+      break;
+    }
+
+    case 'all_done':
+      for (let i = 1; i <= 4; i++) setStep(i, 'done');
+      currentCampaignId = data.campaign_id || '';
+      log('DONE', 'tag-done', `✅ All research complete! Campaign saved. Awaiting your approvals.`);
+      setStatus('Research complete ✓');
+      showStatsPanel();
+      break;
+
+    case 'error':
+      log('ERROR', 'tag-error', data.message || 'An error occurred');
+      break;
+  }
+}
+
+// ─── Company Card ────────────────────────────────────────────────────────────
+function addCompanyCard(data) {
+  const grid = document.getElementById('company-grid');
+  const emailCount = (data.recipients || []).length;
+  const dmCount = (data.recipients || []).filter(r => {
+    const t = (r.position || '').toLowerCase();
+    return ['cto','ceo','vp','head','director','founder'].some(k => t.includes(k));
+  }).length;
+
+  const card = document.createElement('div');
+  card.className = 'company-card';
+  card.innerHTML = `
+    <div class="company-name">${escHtml(data.company_name)}</div>
+    <div class="company-domain">🌐 ${escHtml(data.domain || '')}</div>
+    <div class="company-reason" style="font-size:12px;color:var(--muted);">${escHtml((data.account_brief || '').substring(0,120))}...</div>
+    <div class="company-badges">
+      <span class="badge badge-teal">📧 ${emailCount} emails</span>
+      <span class="badge badge-gold">👤 ${dmCount} decision makers</span>
+      ${(data.signals || {}).funding ? '<span class="badge badge-green">💰 Funding signal</span>' : ''}
+      ${(data.signals || {}).hiring ? '<span class="badge badge-purple">🔧 Hiring</span>' : ''}
+    </div>
+  `;
+  grid.appendChild(card);
+  stats.emails += emailCount;
+  updateStats();
+}
+
+// ─── Approval Queue ──────────────────────────────────────────────────────────
+let approvalIndex = 0;
+
+function enqueueApproval(data) {
+  approvalQueue.push(data);
+  if (approvalQueue.length === 1) renderNextApproval();
+}
+
+function renderNextApproval() {
+  const container = document.getElementById('approval-container');
+  if (approvalQueue.length === 0) {
+    setStep(5, 'done');
+    return;
+  }
+
+  const data = approvalQueue[0];
+  const total = pendingApprovals.length;
+  const current = pendingApprovals.indexOf(data) + 1;
+
+  // Build signals HTML
+  let signalsHtml = '';
+  const sig = data.signals || {};
+  for (const [key, val] of Object.entries(sig)) {
+    if (val && val.snippet) {
+      signalsHtml += `
+        <div class="signal-item">
+          <div class="signal-type">${key}</div>
+          <div class="signal-text">${escHtml(val.snippet.substring(0, 120))}</div>
+        </div>`;
+    }
+  }
+  if (!signalsHtml) signalsHtml = '<div style="color:var(--muted);font-size:13px;">No signals found</div>';
+
+  // Recipients HTML
+  let recipientsHtml = '';
+  (data.recipients || []).forEach(r => {
+    const initials = ((r.first_name || '?')[0] + (r.last_name || '?')[0]).toUpperCase();
+    recipientsHtml += `
+      <div class="recipient-item">
+        <div class="recipient-avatar">${initials}</div>
+        <div class="recipient-info">
+          <div class="recipient-name">${escHtml((r.first_name || '') + ' ' + (r.last_name || ''))}</div>
+          <div class="recipient-role">${escHtml(r.position || 'Unknown role')}</div>
+          <div class="recipient-email">${escHtml(r.email || '')}</div>
+        </div>
+        <div class="recipient-conf">${r.confidence || 0}%</div>
+      </div>`;
+  });
+  if (!recipientsHtml) recipientsHtml = '<div style="color:var(--muted);font-size:13px;padding:12px;">No recipients found via Hunter.io</div>';
+
+  const preview = data.preview || {};
+
+  const panel = document.createElement('div');
+  panel.className = 'approval-panel';
+  panel.id = 'approval-' + data.company_name;
+  panel.innerHTML = `
+    <div class="approval-header">
+      <div class="approval-title">✉️ ${escHtml(data.company_name)}</div>
+      <div class="approval-counter">Company ${current} of ${total}</div>
+    </div>
+
+    <div class="approval-grid">
+      <div>
+        <div class="section-label">📋 Account Brief</div>
+        <div class="brief-box">${escHtml(data.account_brief || 'No brief generated.')}</div>
+      </div>
+      <div>
+        <div class="section-label">📡 Key Signals</div>
+        <div class="signals-box">${signalsHtml}</div>
+      </div>
+    </div>
+
+    <div class="section-label">📧 Email Preview</div>
+    <div class="email-preview-box">
+      <div class="email-subject">Subject: ${escHtml(preview.subject || '')}</div>
+      <div class="email-body">${escHtml(preview.body || '')}</div>
+    </div>
+
+    <div class="section-label">👥 Recipients</div>
+    <div class="recipients-list">${recipientsHtml}</div>
+
+    <div class="approval-actions">
+      <button class="btn btn-gold" onclick="approveAndSend(${JSON.stringify(data).replace(/"/g, '&quot;')})">
+        ✅ Approve &amp; Send
+      </button>
+      <button class="btn btn-ghost" onclick="skipCompany('${escHtml(data.company_name)}')">
+        ⏭ Skip
+      </button>
+      <span class="send-status" id="send-status-${escHtml(data.company_name)}">✓ Sent!</span>
+    </div>
+  `;
+
+  container.appendChild(panel);
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function approveAndSend(data) {
+  if (typeof data === 'string') data = JSON.parse(data);
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Sending...';
+
+  try {
+    const res = await fetch('/api/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        company_name: data.company_name,
+        account_brief: data.account_brief || '',
+        signals: data.signals || {},
+        icp: data.icp || currentICP,
+        recipient_emails: data.recipients || [],
+        campaign_id: currentCampaignId,
+      })
+    });
+    const result = await res.json();
+    if (result.success) {
+      btn.innerHTML = '✅ Sent!';
+      btn.style.background = 'var(--green)';
+      const sentCount = result.result ? result.result.sent_count || 0 : 0;
+      log('SENT', 'tag-done', `✉ Sent to ${sentCount} recipient(s) at ${escHtml(data.company_name)}`);
+      stats.sent += sentCount;
+      stats.approved++;
+      updateStats();
+      document.getElementById('stats-summary').style.display = 'block';
+
+      // Advance queue
+      approvalQueue.shift();
+      renderNextApproval();
+    } else {
+      btn.innerHTML = '❌ Failed';
+      btn.style.background = 'var(--red)';
+      btn.disabled = false;
+      log('ERROR', 'tag-error', `Send failed for ${data.company_name}: ${result.error || 'unknown error'}`);
+    }
+  } catch (e) {
+    btn.innerHTML = '❌ Error';
+    btn.disabled = false;
+    log('ERROR', 'tag-error', e.message);
+  }
+}
+
+function skipCompany(name) {
+  log('SKIP', 'tag-info', `Skipped ${name}`);
+  const panel = document.getElementById('approval-' + name);
+  if (panel) panel.style.opacity = '0.4';
+  approvalQueue.shift();
+  renderNextApproval();
+}
+
+// ─── Stats ───────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-companies').textContent = stats.companies;
+  document.getElementById('stat-emails').textContent = stats.emails;
+  document.getElementById('stat-sent').textContent = stats.sent;
+  document.getElementById('stat-approved').textContent = stats.approved;
+}
+
+function showStatsPanel() {
+  document.getElementById('stats-summary').style.display = 'block';
+}
+
+// ─── History ─────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const [emails, campaigns, searches] = await Promise.all([
+      fetch('/api/history/emails').then(r => r.json()),
+      fetch('/api/history/campaigns').then(r => r.json()),
+      fetch('/api/history/searches').then(r => r.json()),
+    ]);
+    renderEmailHistory(emails.emails || []);
+    renderCampaignHistory(campaigns.campaigns || []);
+    renderSearchHistory(searches.searches || []);
+  } catch (e) { console.error('History load error', e); }
+}
+
+async function deleteEmailHistory(itemId) {
+  if (!confirm('Delete this sent email record?')) return;
+  try {
+    const res = await fetch(`/api/history/emails/${itemId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      loadHistory();
+      log('HISTORY', 'tag-info', 'Deleted sent email record.');
+    } else {
+      log('ERROR', 'tag-error', 'Failed to delete sent email record.');
+    }
+  } catch (e) {
+    log('ERROR', 'tag-error', e.message);
+  }
+}
+
+async function deleteCampaignHistory(itemId) {
+  if (!confirm('Delete this campaign history record?')) return;
+  try {
+    const res = await fetch(`/api/history/campaigns/${itemId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      loadHistory();
+      log('HISTORY', 'tag-info', 'Deleted campaign history record.');
+    } else {
+      log('ERROR', 'tag-error', 'Failed to delete campaign history record.');
+    }
+  } catch (e) {
+    log('ERROR', 'tag-error', e.message);
+  }
+}
+
+async function deleteSearchHistory(itemId) {
+  if (!confirm('Delete this search history record?')) return;
+  try {
+    const res = await fetch(`/api/history/searches/${itemId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      loadHistory();
+      log('HISTORY', 'tag-info', 'Deleted ICP search history record.');
+    } else {
+      log('ERROR', 'tag-error', 'Failed to delete ICP search history record.');
+    }
+  } catch (e) {
+    log('ERROR', 'tag-error', e.message);
+  }
+}
+
+function renderEmailHistory(emails) {
+  const el = document.getElementById('emails-content');
+  if (!emails.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No emails sent yet</div></div>';
+    return;
+  }
+  let rows = emails.map(e => `
+    <tr>
+      <td>${escHtml(e.company_name || '')}</td>
+      <td>${escHtml(e.recipient || '')}</td>
+      <td>${escHtml(e.subject || '')}</td>
+      <td><span class="badge ${e.status === 'sent' ? 'badge-green' : 'badge-red'}">${escHtml(e.status || '')}</span></td>
+      <td style="color:var(--muted);font-size:12px;">${fmtDate(e.sent_at)}</td>      <td><button class="btn btn-delete btn-sm" onclick="deleteEmailHistory('${escHtml(e._id)}')">Delete</button></td>    </tr>`).join('');
+  el.innerHTML = `<div class="card" style="padding:0;overflow:hidden;">
+    <table>
+      <thead><tr><th>Company</th><th>Recipient</th><th>Subject</th><th>Status</th><th>Sent At</th><th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function renderCampaignHistory(campaigns) {
+  const el = document.getElementById('campaigns-content');
+  if (!campaigns.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📂</div><div class="empty-text">No campaigns yet</div></div>';
+    return;
+  }
+  let html = campaigns.map(c => `
+    <div class="hist-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <div class="hist-icp">${escHtml((c.icp || '').substring(0, 200))}</div>
+          <div class="hist-meta">📅 ${fmtDate(c.created_at)} · ${c.company_count || 0} companies</div>
+        </div>
+        <button class="btn btn-delete btn-sm" onclick="deleteCampaignHistory('${escHtml(c._id)}')">Delete</button>
+      </div>
+      <div class="chip-row">
+        ${(c.companies || []).map(co => `<span class="chip">${escHtml(co.name || co)}</span>`).join('')}
+      </div>
+    </div>`).join('');
+  el.innerHTML = html;
+}
+
+function renderSearchHistory(searches) {
+  const el = document.getElementById('searches-content');
+  if (!searches.length) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">No searches yet</div></div>';
+    return;
+  }
+  let html = searches.map(s => {
+    const badgeClass = {
+      'new_search': 'badge-new-search',
+      'memory_match': 'badge-memory-match',
+      'resend': 'badge-resend'
+    }[s.action] || '';
+    return `
+    <div class="hist-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="action-badge ${badgeClass}">${escHtml(s.action || '')}</span>
+          <span style="font-size:12px;color:var(--muted);">${fmtDate(s.searched_at)}</span>
+        </div>
+        <button class="btn btn-delete btn-sm" onclick="deleteSearchHistory('${escHtml(s._id)}')">Delete</button>
+      </div>
+      <div class="hist-icp">${escHtml((s.icp || '').substring(0, 200))}</div>
+      <div class="chip-row" style="margin-top:8px;">
+        ${(s.companies_found || []).map(c => `<span class="chip">${escHtml(c)}</span>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  el.innerHTML = html;
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  if (typeof str !== 'string') str = String(str || '');
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString();
+  } catch { return iso; }
+}
+</script>
+</body>
+</html>
